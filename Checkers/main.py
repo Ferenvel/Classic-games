@@ -1,6 +1,9 @@
+from math import sqrt
+
 class Piece():
 
     def __init__(self, position:str, color:str, is_king=False):
+        self.pos = position
         self.x = ord(position[0])
         self.y = int(position[1])
         self.color = color
@@ -44,17 +47,19 @@ class Piece():
     def update_pos(self, new_pos:str):
         self.x = ord(new_pos[0])
         self.y = int(new_pos[1])
+        self.pos = self.pos_to_str()
 
-    def pos_to_ascii(self):
+    def pos_to_str(self):
         return f"{chr(self.x)}{self.y}"
     
 class Board():
     
-    def __init__(self):
-        self.state = self.create_board()
-        self.populate()
+    def __init__(self, size=8, should_populate=True, populated_rows=3):
+        self.state = self.create_board(size)
+        if should_populate:
+            self.populate(populated_rows)
 
-    def create_board(self, size=8):
+    def create_board(self, size):
         squares = {}
         for x in range(size):
             for y in range(size):
@@ -65,17 +70,20 @@ class Board():
                 squares[f"{chr(97+x)}{y+1}"] = [color, None]
         return squares
 
-    def populate(self):
+    def populate(self, populated_rows):
         board_positions = self.state.keys()
+        rows = int(sqrt(len(board_positions)))
+        reds = set(i for i in range(1, populated_rows+1))
+        whites = set(i for i in range(rows, (rows - populated_rows), -1))
 
         for pos in board_positions:
-            y = int(pos[1])
-            if not (4<=y<=5) and self.state[pos][0] == "b":
-                if y < 4:
-                    checker = Piece(pos, "r")
-                else:
-                    checker = Piece(pos, "w")
-                self.state[pos][1] = checker
+            y = int(pos[1:])
+            square = self.state[pos]
+
+            if y in reds and square[0] == "b":
+                square[1] = Piece(pos, "r")
+            elif y in whites and square[0] == "b":
+                square[1] = Piece(pos, "w")
 
     def move_piece(self, start, end):
         start_x = ord(start[0])
@@ -88,9 +96,7 @@ class Board():
         piece.update_pos(end)
         self.state[start][1] = None
 
-        dist = start_y - end_y
-        if dist < 0:
-            dist *= -1
+        dist = abs(start_y - end_y)
 
         if dist > 1:
             mid_x = (start_x + end_x)//2
@@ -107,5 +113,47 @@ class Board():
 
         print(f"piece moved from {start} to {end}")
             
+    def display_board(self):
+        keys = self.state.keys()
+        length = int(sqrt(len(keys)))
+        margin_space = 5
+        squares = []
+        display = []
 
-board = Board()
+        for i in range(length, 0, -1):
+            y = str(i)
+            row = [coord for coord in keys if y == coord[1:]]
+            squares.append(row)
+
+        for row in squares:
+            new_row = []
+            for coord in row:
+                piece = self.state[coord][1]
+                if piece is None:
+                    new_row.append(" ")
+                else:    
+                    if piece.is_king:
+                        new_row.append(piece.color.upper())
+                    else:
+                        new_row.append(piece.color)
+            display.append(new_row)
+
+        for i in range(len(display)):
+            row_number = len(display) - i
+            spaces = " " * (margin_space - len(str(row_number)))
+            print(str(row_number) + (spaces) + str(display[i]))
+        print("\n" + (" " * (margin_space + 2)), end="")
+
+        ASCII = 97
+        for i in range(len(display)):
+            letter = ASCII + i
+            print(chr(letter) + "    ", end="")
+        print("\n")
+
+
+def main():
+    print("Welcole to Checkers!")
+    checkers = Board()
+    checkers.display_board()
+
+main()
