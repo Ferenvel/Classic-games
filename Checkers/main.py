@@ -8,9 +8,9 @@ class Piece():
         self.y = int(position[1])
         self.color = color
         self.is_king = is_king
+        self.moves = {}
 
     def get_moves(self, board):
-
         moves = []
         jumps = []
         possible_x = [1, -1]
@@ -42,7 +42,7 @@ class Piece():
                                 if board.state[new_pos][1] is None:
                                     jumps.append(new_pos)
 
-        return (moves, jumps)
+        self.moves = {"moves": moves, "jumps": jumps}
 
     def update_pos(self, new_pos:str):
         self.x = ord(new_pos[0])
@@ -149,7 +149,10 @@ class Board():
             letter = ASCII + i
             print(chr(letter) + "    ", end="")
         print("\n")
-
+    
+    #TODO
+    def get_all_moves(self):
+        pass
 
 def main():
     print("Welcole to Checkers!")
