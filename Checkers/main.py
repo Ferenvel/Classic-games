@@ -1,8 +1,28 @@
-from math import sqrt
-
 class Piece():
+    """
+    Base class for a Checker piece
+
+    methods:
+        __init__(position, color, is_king): Initializes all the piece's values
+        get_moves(board): Returns a dict containing all the piece's moves and jumps in separate lists
+        update_pos(new_pos): Updates the piece's self.pos, self.x and self.y using the new_pos (written in chess notation)
+
+    returns:
+        An instance of Piece with the specified position and color
+    """
 
     def __init__(self, position:str, color:str, is_king=False):
+        """
+        Initializes all the piece's values
+
+        args:
+            position(str): The piece's position written in chess notation (e.g. "a1")
+            color(str): The piece's color. Can be either "r" for red or "w" for white
+            is_king(bool): Boolean representing whether the piece is a king or not
+
+        returns:
+            None
+        """
         self.pos = position
         self.x = ord(position[0])
         self.y = int(position[1])
@@ -10,6 +30,18 @@ class Piece():
         self.is_king = is_king
 
     def get_moves(self, board):
+        """
+        Gets all the moves a piece can do, taking into account whether or not the piece is a king
+
+        args:
+            board(Board.state): A list from the Board class that contains all the pieces 
+                                in a dictionary, with the position serving as their index
+            
+        returns:
+            A dict with the following key-value pairs:
+                "moves": A list of all the normal moves the piece can do (excludes jumps)
+                "jumps": A list containing all the possible jumps the piece can do
+        """
         moves = []
         jumps = []
         possible_x = [1, -1]
@@ -42,14 +74,43 @@ class Piece():
         return {"moves": moves, "jumps": jumps}
 
     def update_pos(self, new_pos:str):
+        """
+        Updates the piece's position
+
+        args:
+            new_pos(str): A string containing the new position in chess notation (e.g. a1)
+
+        returns:
+            None
+        """
         self.x = ord(new_pos[0])
         self.y = int(new_pos[1])
-        self.pos = self.pos_to_str()
-
-    def pos_to_str(self):
-        return f"{chr(self.x)}{self.y}"
+        self.pos = new_pos
     
 class Board():
+    """
+    Base class representing the board for Checkers
+
+    methods:
+        __init__(size, should_populate, populated_rows): Initializes all the board's values
+        create_board(size): Creates an empty board based on the given size. Returns a dict
+        populate(populated_rows): Populates the board with Checker pieces, assigning pieces
+                                  to each color based on populated_rows
+        move_piece(start, end): Moves a piece from the start position to the end position
+        add_piece(pos, color): Adds a Piece of a given color on the given position (pos).
+                               Also adds the piece to a list of all the pieces of that same color.
+        remove_piece(pos): Removes a piece from the given position. Also removes that piece from 
+                           the corresponding piece list based on the piece's color
+        display_board(): Displays the current board state on the terminal with numbers representing 
+                         each row, and letters representing each column. The pieces are represented
+                         by their color, with the letter being capitalized if the piece is a king.
+        get_all_moves(color): Returns the moves of all the pieces of the given color
+        get_forced_jumps(color): Uses the return from get_all_moves() and returns only the possible jumps.
+                                 If there aren't any jumps, returns the same dict from get_all_moves.
+    
+    returns:
+        An instance of Board with the specified size and populated board
+    """
     
     def __init__(self, size=8, should_populate=True, populated_rows=3):
         self.state = self.create_board(size)
