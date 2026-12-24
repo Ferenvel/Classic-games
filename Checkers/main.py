@@ -8,7 +8,6 @@ class Piece():
         self.y = int(position[1])
         self.color = color
         self.is_king = is_king
-        self.moves = {}
 
     def get_moves(self, board):
         moves = []
@@ -19,7 +18,7 @@ class Piece():
         else:
             if self.color == "r":
                 possible_y = [1]
-            else:
+            elif self.color == "w":
                 possible_y = [-1]
 
         for possi_x in possible_x:
@@ -28,21 +27,19 @@ class Piece():
                 new_y = self.y + possi_y
                 new_pos = f"{chr(new_x)}{new_y}"
 
-                if new_pos in board.state:
-                    piece = board.state[new_pos][1]
+                if new_pos in board:
+                    piece = board[new_pos]["piece"]
                     if piece is None:
                         moves.append(new_pos)
-                    else:
-                        if piece.color != self.color:
-                            new_x += possi_x
-                            new_y += possi_y
-                            new_pos = f"{chr(new_x)}{new_y}"
+                    elif piece.color != self.color:
+                        new_x += possi_x
+                        new_y += possi_y
+                        new_pos = f"{chr(new_x)}{new_y}"
 
-                            if new_pos in board.state:
-                                if board.state[new_pos][1] is None:
-                                    jumps.append(new_pos)
+                        if new_pos in board and board[new_pos]["piece"] is None:
+                            jumps.append(new_pos)
 
-        self.moves = {"moves": moves, "jumps": jumps}
+        return {"moves": moves, "jumps": jumps}
 
     def update_pos(self, new_pos:str):
         self.x = ord(new_pos[0])
@@ -56,45 +53,50 @@ class Board():
     
     def __init__(self, size=8, should_populate=True, populated_rows=3):
         self.state = self.create_board(size)
+        self.size = size
+        self.red_pieces = []
+        self.white_pieces = []
         if should_populate:
             self.populate(populated_rows)
 
     def create_board(self, size):
-        squares = {}
+        board = {}
         for x in range(size):
             for y in range(size):
                 if (x+y) % 2 == 0:
                     color = "b"
                 else:
                     color = "w"
-                squares[f"{chr(97+x)}{y+1}"] = [color, None]
-        return squares
+                board[f"{chr(97+x)}{y+1}"] = {"color": color, "piece": None}
+        return board
 
     def populate(self, populated_rows):
         board_positions = self.state.keys()
-        rows = int(sqrt(len(board_positions)))
         reds = set(i for i in range(1, populated_rows+1))
-        whites = set(i for i in range(rows, (rows - populated_rows), -1))
+        whites = set(i for i in range(self.size, (self.size - populated_rows), -1))
 
         for pos in board_positions:
             y = int(pos[1:])
             square = self.state[pos]
 
-            if y in reds and square[0] == "b":
-                square[1] = Piece(pos, "r")
-            elif y in whites and square[0] == "b":
-                square[1] = Piece(pos, "w")
+            if y in reds and square["color"] == "b":
+                square["piece"] = Piece(pos, "r")
+                self.red_pieces.append(square["piece"])
+
+            elif y in whites and square["color"] == "b":
+                square["piece"] = Piece(pos, "w")
+                self.white_pieces.append(square["piece"])
 
     def move_piece(self, start, end):
         start_x = ord(start[0])
         start_y = int(start[1])
         end_x = ord(end[0])
         end_y = int(end[1])
-        piece = self.state[start][1]
+        piece = self.state[start]["piece"]
 
-        self.state[end][1] = piece
+        self.state[end]["piece"] = piece
         piece.update_pos(end)
-        self.state[start][1] = None
+        self.state[start]["piece"] = None
 
         dist = abs(start_y - end_y)
 
@@ -102,25 +104,41 @@ class Board():
             mid_x = (start_x + end_x)//2
             mid_y = (start_y + end_y)//2
             mid_square = f"{chr(mid_x)}{mid_y}"
-            self.state[mid_square][1] = None
+            self.remove_piece(mid_square)
 
         if piece.color == "r":
-            if int(piece.y) == 8:
+            if piece.y == 8:
                 piece.is_king = True
         else:
-            if int(piece.y) == 1:
+            if piece.y == 1:
                 piece.is_king = True
 
         print(f"piece moved from {start} to {end}")
-            
+
+    def add_piece(self, pos, color):
+        piece = Piece(pos, color)
+        self.state[pos]["piece"] = piece
+
+        if piece.color == "r":
+            self.red_pieces.append(piece)
+        elif piece.color == "w":
+            self.white_pieces.append(piece)
+
+    def remove_piece(self, pos):
+        piece = self.state[pos]["piece"]
+        if piece.color == "r":
+            self.red_pieces.remove(piece)
+        elif piece.color == "w":
+            self.white_pieces.remove(piece)
+        self.state[pos]["piece"] = None
+
     def display_board(self):
         keys = self.state.keys()
-        length = int(sqrt(len(keys)))
         margin_space = 5
         squares = []
         display = []
 
-        for i in range(length, 0, -1):
+        for i in range(self.size, 0, -1):
             y = str(i)
             row = [coord for coord in keys if y == coord[1:]]
             squares.append(row)
@@ -128,18 +146,18 @@ class Board():
         for row in squares:
             new_row = []
             for coord in row:
-                piece = self.state[coord][1]
+                piece = self.state[coord]["piece"]
                 if piece is None:
                     new_row.append(" ")
-                else:    
+                else:
                     if piece.is_king:
                         new_row.append(piece.color.upper())
                     else:
                         new_row.append(piece.color)
             display.append(new_row)
 
-        for i in range(len(display)):
-            row_number = len(display) - i
+        for i in range(self.size):
+            row_number = self.size - i
             spaces = " " * (margin_space - len(str(row_number)))
             print(str(row_number) + (spaces) + str(display[i]))
         print("\n" + (" " * (margin_space + 2)), end="")
@@ -150,12 +168,35 @@ class Board():
             print(chr(letter) + "    ", end="")
         print("\n")
     
-    #TODO
-    def get_all_moves(self):
-        pass
+    def get_all_moves(self, color):
+        moves = {}
+        if color == "r":
+            pieces = self.red_pieces
+        elif color == "w":
+            pieces = self.white_pieces
+
+        for piece in pieces:
+            piece_moves = piece.get_moves(self.state)
+            if not (piece_moves["moves"] == [] and piece_moves["jumps"] == []):
+                moves[piece.pos] = piece_moves
+
+        return moves
+
+    def get_forced_jumps(self, color):
+        moves = self.get_all_moves(color)
+        jumps = {}
+
+        for piece in moves:
+            if moves[piece]["jumps"] != []:
+                jumps[piece] = moves[piece]["jumps"]
+
+        if len(jumps) > 0:
+            return jumps
+        else:
+            return moves
 
 def main():
-    print("Welcole to Checkers!")
+    print("Welcome to Checkers!")
     checkers = Board()
     checkers.display_board()
 
